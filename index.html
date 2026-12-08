@@ -206,7 +206,7 @@
       <div class="notice">La hoja final se llamará AFILIADOS. Los registros se ordenarán de A a Z por Tipo Usuario, Número Ident Usuario, Identificación Cliente y Contrato.</div>
       <ol class="order-list" id="order-list"></ol>
       <div class="toolbar"><label for="output-file-name"><strong>Nombre del archivo final</strong></label><input id="output-file-name" type="text" maxlength="100" placeholder="Base de afiliados filtrada" autocomplete="off"><span class="count">Se agregará la extensión .xlsx</span></div>
-      <div class="actions"><button class="secondary" id="back-to-output" type="button">Volver a columnas</button><button id="export-button" type="button">Descargar Excel filtrado</button></div>
+      <div class="actions"><button class="secondary" id="back-to-output" type="button">Volver a columnas</button><button id="export-button" type="button">Guardar Excel filtrado</button></div>
     </section>
   </main>
 
@@ -217,6 +217,7 @@
   const state = { worker:null, fileName:'', headers:[], filterColumns:[], criteria:[], filterIndex:0, currentOptions:[], outputColumns:[], outputOrder:[], matchCount:0 };
   const $ = (selector) => document.querySelector(selector);
   const format = new Intl.NumberFormat('es-CO');
+  let exportFileHandle = null;
   const sheetColumns = document.querySelector('.sheet-columns');
   function renderSheetColumns() {
     const count = Math.ceil(window.innerWidth / 40);
@@ -439,8 +440,23 @@
     if (message.type === 'loaded') { state.headers = message.headers; state.filterColumns = []; state.criteria = []; state.outputColumns = []; state.outputOrder = []; $('#return-to-columns').classList.remove('hidden'); showStatus(format.format(message.rowCount) + ' registros y ' + message.headers.length + ' columnas leídos correctamente.', 'ok', false); renderColumns('filter'); openPanel('#columns-panel', 2); }
     if (message.type === 'values') renderValueOptions(message.values, message.total, message.truncated);
     if (message.type === 'count') { state.matchCount = message.total; if (!state.outputColumns.length) { state.outputColumns = defaultOutputColumns(); state.outputOrder = state.outputColumns.slice(); } $('#summary-rows').textContent = format.format(message.total); $('#summary-columns').textContent = state.outputColumns.length; $('#summary-filters').textContent = state.criteria.filter(function (criterion) { return criterion.values.length; }).length; renderColumns('output'); openPanel('#output-panel', 4); }
-    if (message.type === 'exported') { const blob = new Blob([message.buffer], { type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }); const url = URL.createObjectURL(blob); const link = document.createElement('a'); link.href = url; link.download = safeName($('#output-file-name').value || defaultDownloadName()) + '.xlsx'; document.body.append(link); link.click(); link.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 60000); $('#export-button').disabled = false; $('#export-button').textContent = 'Descargar Excel filtrado'; alert('Se descargó el archivo con ' + format.format(message.total) + ' registros.'); }
-    if (message.type === 'error') { $('#export-button').disabled = false; $('#export-button').textContent = 'Descargar Excel filtrado'; showStatus(message.message, 'error', false); $('#load-panel').classList.remove('hidden'); window.scrollTo({ top:0, behavior:'smooth' }); }
+    if (message.type === 'exported') {
+      const handle = exportFileHandle; exportFileHandle = null;
+      (async function () {
+        let writable;
+        try {
+          if (!handle) throw new Error('No se seleccionó una ubicación para guardar.');
+          writable = await handle.createWritable();
+          await writable.write(message.buffer);
+          await writable.close();
+          alert('Se guardó el archivo con ' + format.format(message.total) + ' registros.');
+        } catch (error) {
+          if (writable) { try { await writable.abort(); } catch (_) {} }
+          alert('No fue posible guardar el archivo. ' + (error.message || 'Inténtelo de nuevo.'));
+        } finally { $('#export-button').disabled = false; $('#export-button').textContent = 'Guardar Excel filtrado'; }
+      })();
+    }
+    if (message.type === 'error') { exportFileHandle = null; $('#export-button').disabled = false; $('#export-button').textContent = 'Guardar Excel filtrado'; showStatus(message.message, 'error', false); $('#load-panel').classList.remove('hidden'); window.scrollTo({ top:0, behavior:'smooth' }); }
   }
   function loadFile(file) { if (!file) return; if (!/\.(xlsx|xls|csv)$/i.test(file.name)) { showStatus('Seleccione un archivo .xlsx, .xls o .csv.', 'error', false); return; } if (!window.Worker) { showStatus('Este navegador no admite el procesamiento requerido.', 'error', false); return; }
     if (state.worker) state.worker.terminate(); state.worker = createWorker(); state.worker.onmessage = function (event) { handleWorker(event.data); }; state.worker.onerror = function () { showStatus('Ocurrió un error al iniciar el lector de Excel.', 'error', false); };
@@ -459,7 +475,21 @@
   $('#output-file-name').addEventListener('input', function () { this.value = this.value.replace(/_/g, ' '); });
   $('#to-order').onclick = function () { state.outputOrder = state.outputOrder.filter(function (column) { return state.outputColumns.includes(column); }).concat(state.outputColumns.filter(function (column) { return !state.outputOrder.includes(column); })); $('#summary-columns').textContent = state.outputOrder.length; if (!$('#output-file-name').value) $('#output-file-name').value = defaultDownloadName(); renderOrder(); openPanel('#order-panel', 5); };
   $('#back-to-output').onclick = function () { openPanel('#output-panel', 4); };
-  $('#export-button').onclick = function () { $('#export-button').disabled = true; $('#export-button').textContent = 'Preparando archivo…'; state.worker.postMessage({ type:'export', criteria:state.criteria, columns:state.outputOrder }); };
+  $('#export-button').onclick = async function () {
+    if (!window.showSaveFilePicker) {
+      alert('Su navegador no permite elegir dónde guardar desde esta página. Abra la herramienta en una versión reciente de Chrome o Edge para seleccionar la carpeta.');
+      return;
+    }
+    this.disabled = true;
+    try {
+      exportFileHandle = await window.showSaveFilePicker({ suggestedName:safeName($('#output-file-name').value || defaultDownloadName()) + '.xlsx', types:[{ description:'Archivo de Excel', accept:{ 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':['.xlsx'] } }] });
+      this.textContent = 'Preparando archivo…';
+      state.worker.postMessage({ type:'export', criteria:state.criteria, columns:state.outputOrder });
+    } catch (error) {
+      exportFileHandle = null; this.disabled = false; this.textContent = 'Guardar Excel filtrado';
+      if (error.name !== 'AbortError') alert('No fue posible abrir el selector de guardado. ' + (error.message || 'Inténtelo de nuevo.'));
+    }
+  };
   </script>
 </body>
 </html>
