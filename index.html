@@ -139,10 +139,6 @@
     .dropzone .drop-message { position:relative; z-index:2; display:flex; flex-direction:column; align-items:center; width:min(100%,280px); padding:20px 16px; background:#fffafd; border-top:2px dotted #cc91ad; box-shadow:5px 5px 0 #75445d; transform:rotate(3deg); }
     .dropzone .upload-icon { display:grid; place-items:center; width:42px; height:42px; margin-bottom:9px; border-radius:50%; background:#f1d3e2; font-size:26px; line-height:1; }
     .dropzone .drop-message strong { font-size:20px; }
-    .file-tag { position:absolute; z-index:4; padding:4px 9px; border:1px solid #a86887; background:#fff9fc; box-shadow:3px 3px 0 #c88eaa; font-size:11px; font-weight:bold; pointer-events:none; }
-    .file-tag-xlsx { top:-13px; left:-12px; background:#d999b8; transform:rotate(-10deg); }
-    .file-tag-csv { top:22px; right:-15px; transform:rotate(10deg); }
-    .file-tag-rows { bottom:-12px; right:5px; background:#efd1e0; transform:rotate(-5deg); }
     @media(max-width:720px) { #load-panel { grid-template-columns:1fr; gap:15px; } #load-panel > .status, #load-panel > #return-to-columns, #load-panel > #sheet-choice { grid-column:auto; } .mini-sheet-wrap { width:calc(100% - 24px); } .dropzone { min-height:280px; } }
     /* Distribución de pantalla completa y pasos más visibles. */
     .panel { border-top:0; border-bottom:0; }
@@ -176,7 +172,7 @@
     .app-layout { position:relative; display:grid; grid-template-columns:minmax(300px,.85fr) minmax(0,1.15fr); gap:clamp(28px,5vw,80px); width:min(1600px,calc(100% - 100px)); margin:0 auto; }
     .sidebar { min-width:0; display:flex; flex-direction:column; }
     .sidebar header { width:100%; margin:0; }
-    .sidebar h1 { font-size:clamp(28px,3vw,48px); line-height:1; }
+    .sidebar h1 { font-size:clamp(28px,3vw,48px); line-height:1; text-align:center; }
     .sidebar h1 span { font-size:clamp(55px,6vw,96px); }
     .sidebar .steps { flex:1; display:flex; flex-direction:column; justify-content:space-evenly; gap:0; margin:clamp(18px,3vh,34px) 0 0; }
     .sidebar .steps::before { top:5%; bottom:5%; left:35px; right:auto; width:2px; height:auto; }
@@ -225,7 +221,7 @@
   <div class="sheet-row-numbers" aria-hidden="true"></div>
   <div class="app-layout">
     <aside class="sidebar">
-    <header><h1>Generador de base de<br><span>afiliados</span></h1></header>
+    <header><h1>Generador de bases de<br><span>afiliados</span></h1></header>
     <nav class="steps" aria-label="Pasos del proceso">
             <div class="step active" data-step="1"><span class="step-number" data-number="01" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h8l4 4v14H6z"/><path d="M14 2v4h4M12 16V9m-3 3 3-3 3 3"/></svg></span><b>Cargar</b><span class="step-detail">Archivo y hoja</span></div>
       <div class="step" data-step="2"><span class="step-number" data-number="02" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18l-7 8v6l-4 2v-8z"/></svg></span><b>Criterios</b><span class="step-detail">Columnas para filtrar</span></div>
@@ -237,9 +233,8 @@
   <main>
 
     <section class="panel" id="load-panel">
-      <div class="load-intro"><h2>Cargue el archivo</h2><p class="lead">Seleccione un archivo <strong>.xlsx</strong>, <strong>.xls</strong> o <strong>.csv</strong>.</p></div>
+      <div class="load-intro"><h2>Cargue el archivo</h2></div>
       <div class="mini-sheet-wrap">
-        <span class="file-tag file-tag-xlsx" aria-hidden="true">.xlsx</span><span class="file-tag file-tag-csv" aria-hidden="true">.csv</span>
         <label class="dropzone" id="dropzone">
           <span class="mini-columns" aria-hidden="true"><i></i><i>A</i><i>B</i><i>C</i><i>D</i><i>E</i></span>
           <span class="mini-rows" aria-hidden="true"><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i></span>
@@ -247,7 +242,6 @@
           <span class="drop-message"><span class="upload-icon" aria-hidden="true">↑</span><strong>Suelte el archivo aquí</strong><span>o haga clic para buscarlo en su equipo</span></span>
           <span class="mini-tabs" aria-hidden="true"><i>Formatos:</i><i>.xlsx</i><i>.xls</i><i>.csv</i></span>
         </label>
-        <span class="file-tag file-tag-rows" aria-hidden="true">Σ filas</span>
       </div>
       <div id="load-status" class="status hidden"></div>
       <div class="actions hidden" id="return-to-columns"><button class="secondary" id="resume-columns" type="button">Volver a criterios</button></div>
@@ -255,7 +249,7 @@
     </section>
 
     <section class="panel hidden" id="columns-panel">
-      <h2>Elija las columnas que desea filtrar</h2><p class="lead">Seleccione una o más columnas. A continuación definirá los valores permitidos para cada una, en el orden indicado.</p>
+      <h2>Elija las columnas que desea filtrar</h2>
       <div class="toolbar"><input id="filter-column-search" type="search" placeholder="Buscar una columna"><button class="secondary" id="all-filter-columns" type="button">Seleccionar visibles</button><button class="secondary" id="none-filter-columns" type="button">Limpiar</button><span class="count" id="filter-column-count"></span></div>
       <div class="check-grid" id="filter-column-list"></div>
       <div class="actions"><button class="secondary" id="restart-1" type="button">Cambiar archivo</button><button id="to-values" type="button" disabled>Elegir valores</button></div>
@@ -263,7 +257,7 @@
 
     <section class="panel hidden" id="values-panel">
       <div class="filter-top"><div><div class="filter-progress" id="filter-progress"></div><div class="filter-column" id="filter-column-name"></div></div><span class="count" id="matching-count"></span></div>
-      <p class="lead">Marque los valores que deben conservarse. La búsqueda no distingue mayúsculas, minúsculas ni acentos.</p>
+
       <input id="value-search" class="value-search" type="search" placeholder="Buscar un valor…" autocomplete="off">
       <div class="selected-values" id="selected-values"></div>
       <div class="options" id="value-options"></div>
@@ -271,16 +265,16 @@
     </section>
 
     <section class="panel hidden" id="output-panel">
-      <h2>Elija las columnas del Excel final</h2><p class="lead">Solo estas columnas aparecerán en el archivo descargado. El filtro se conserva aunque no incluya una columna en la salida.</p>
+      <h2>Elija las columnas del Excel final</h2>
       <div class="toolbar"><input id="output-column-search" type="search" placeholder="Buscar una columna"><button class="secondary" id="all-output-columns" type="button">Seleccionar visibles</button><button class="secondary" id="none-output-columns" type="button">Limpiar</button><span class="count" id="output-column-count"></span></div>
       <div class="check-grid" id="output-column-list"></div>
       <div class="actions"><button class="secondary" id="back-to-values" type="button">Volver a filtros</button><button id="to-order" type="button" disabled>Organizar columnas</button></div>
     </section>
 
     <section class="panel hidden" id="order-panel">
-      <h2>Organice el orden de las columnas</h2><p class="lead">Use las flechas para subir o bajar cada columna. El orden de esta lista será el orden del Excel final.</p>
+      <h2>Organice el orden de las columnas</h2>
       <div class="summary"><div class="metric"><strong id="summary-rows">—</strong><span>registros que se exportarán</span></div><div class="metric"><strong id="summary-columns">—</strong><span>columnas seleccionadas</span></div><div class="metric"><strong id="summary-filters">—</strong><span>filtros aplicados</span></div></div>
-      <div class="notice">La hoja final se llamará AFILIADOS. Los registros se ordenarán de A a Z por Tipo Usuario, Número Ident Usuario, Identificación Cliente y Contrato.</div>
+
       <ol class="order-list" id="order-list"></ol>
       <div class="toolbar"><label for="output-file-name"><strong>Nombre del archivo final</strong></label><input id="output-file-name" type="text" maxlength="100" placeholder="Base de afiliados filtrada" autocomplete="off"><span class="count">Se agregará la extensión .xlsx</span></div>
       <div class="actions"><button class="secondary" id="back-to-output" type="button">Volver a columnas</button><button id="export-button" type="button">Guardar Excel filtrado</button></div>
