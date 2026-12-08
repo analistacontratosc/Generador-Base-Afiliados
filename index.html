@@ -214,12 +214,38 @@
       .sidebar .steps::before { left:31px; }
       .mini-sheet-wrap { min-height:280px; }
     }
+    /* Acceso inicial con PIN. */
+    .pin-screen { position:fixed; inset:0; z-index:100; display:grid; place-items:center; padding:20px; background:#c4a9b7; background-image:linear-gradient(rgba(111,73,92,.16) 1px,transparent 1px),linear-gradient(90deg,rgba(111,73,92,.16) 1px,transparent 1px); background-size:40px 40px; }
+    .pin-card { width:min(100%,360px); padding:30px; border:1px solid #a86887; background:#fff9fc; box-shadow:8px 8px 0 #d8a4bd; text-align:center; }
+    .pin-card h2 { margin:0 0 8px; font-size:30px; }
+    .pin-card p { margin:0 0 18px; }
+    .pin-input { width:100%; padding:12px; border:1px solid #c995ac; background:#fff; text-align:center; font:700 26px Candara, sans-serif; letter-spacing:.45em; }
+    .pin-keypad { display:grid; grid-template-columns:repeat(3,1fr); gap:9px; margin-top:15px; }
+    .pin-keypad button { min-height:48px; font-size:20px; }
+    .pin-keypad .pin-clear { font-size:14px; }
+    .pin-error { min-height:22px; margin:10px 0 0 !important; font-size:14px; }
   </style>
 </head>
 <body>
+  <section class="pin-screen" id="pin-screen" aria-labelledby="pin-title">
+    <div class="pin-card">
+      <h2 id="pin-title">Ingrese su PIN</h2>
+      <p>Digite los cuatro números para continuar.</p>
+      <form id="pin-form">
+        <input class="pin-input" id="pin-input" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" aria-label="PIN de cuatro dígitos" aria-describedby="pin-error" required>
+        <div class="pin-keypad" aria-label="Teclado numérico">
+          <button type="button" data-digit="1">1</button><button type="button" data-digit="2">2</button><button type="button" data-digit="3">3</button>
+          <button type="button" data-digit="4">4</button><button type="button" data-digit="5">5</button><button type="button" data-digit="6">6</button>
+          <button type="button" data-digit="7">7</button><button type="button" data-digit="8">8</button><button type="button" data-digit="9">9</button>
+          <button type="button" class="pin-clear" id="pin-clear">Borrar</button><button type="button" data-digit="0">0</button><button type="submit" class="pin-clear">Entrar</button>
+        </div>
+        <p class="pin-error" id="pin-error" role="status" aria-live="polite"></p>
+      </form>
+    </div>
+  </section>
   <div class="sheet-columns" aria-hidden="true"></div>
   <div class="sheet-row-numbers" aria-hidden="true"></div>
-  <div class="app-layout">
+  <div class="app-layout" id="app-layout" inert>
     <aside class="sidebar">
     <header><h1>Generador de bases de<br><span>afiliados</span></h1></header>
     <nav class="steps" aria-label="Pasos del proceso">
@@ -288,6 +314,34 @@
   const DEFAULT_OUTPUT_HEADERS = ['Número Ident Empleador', 'Nombre Empleador', 'Contrato', 'Familia', 'Tipo Identificación Cliente', 'Identificación Cliente', 'Nombre Cliente', 'Plan Producto', 'Tipo Ident Usuario', 'Número Ident Usuario', 'Nombre Usuario', 'Parentesco', 'Tipo Usuario'];
   const state = { worker:null, fileName:'', headers:[], filterColumns:[], criteria:[], filterIndex:0, currentOptions:[], outputColumns:[], outputOrder:[], matchCount:0 };
   const $ = (selector) => document.querySelector(selector);
+  const pinInput = $('#pin-input');
+  const pinError = $('#pin-error');
+  let focusBeforeLock = null;
+  function lockApp() {
+    if (!$('#pin-screen').classList.contains('hidden')) { pinInput.focus(); return; }
+    focusBeforeLock = document.activeElement;
+    pinInput.value = ''; pinError.textContent = '';
+    $('#app-layout').setAttribute('inert', '');
+    $('#pin-screen').classList.remove('hidden');
+    pinInput.focus();
+  }
+  document.addEventListener('keydown', function (event) {
+    if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'b') {
+      event.preventDefault(); lockApp();
+    }
+  });
+  pinInput.addEventListener('input', function () { this.value = this.value.replace(/\D/g, '').slice(0, 4); pinError.textContent = ''; });
+  document.querySelector('.pin-keypad').addEventListener('click', function (event) {
+    const digit = event.target.closest('[data-digit]');
+    if (digit && pinInput.value.length < 4) { pinInput.value += digit.dataset.digit; pinError.textContent = ''; pinInput.focus(); }
+  });
+  $('#pin-clear').addEventListener('click', function () { pinInput.value = pinInput.value.slice(0, -1); pinError.textContent = ''; pinInput.focus(); });
+  $('#pin-form').addEventListener('submit', function (event) {
+    event.preventDefault();
+    if (pinInput.value !== '2026') { pinError.textContent = 'PIN incorrecto. Inténtelo de nuevo.'; pinInput.value = ''; pinInput.focus(); return; }
+    pinInput.value = ''; $('#pin-screen').classList.add('hidden'); $('#app-layout').removeAttribute('inert'); if (focusBeforeLock && focusBeforeLock.isConnected) focusBeforeLock.focus(); else $('#file-input').focus(); focusBeforeLock = null;
+  });
+  pinInput.focus();
   const format = new Intl.NumberFormat('es-CO');
   let exportFileHandle = null;
   const sheetColumns = document.querySelector('.sheet-columns');
