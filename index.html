@@ -144,13 +144,88 @@
     .file-tag-csv { top:22px; right:-15px; transform:rotate(10deg); }
     .file-tag-rows { bottom:-12px; right:5px; background:#efd1e0; transform:rotate(-5deg); }
     @media(max-width:720px) { #load-panel { grid-template-columns:1fr; gap:15px; } #load-panel > .status, #load-panel > #return-to-columns, #load-panel > #sheet-choice { grid-column:auto; } .mini-sheet-wrap { width:calc(100% - 24px); } .dropzone { min-height:280px; } }
+    /* Distribución de pantalla completa y pasos más visibles. */
+    .panel { border-top:0; border-bottom:0; }
+    .step-number { width:68px; height:68px; margin-bottom:8px; }
+    .step-number svg { width:30px; height:30px; }
+    .step-number::after { font-size:12px; }
+    .steps::before { top:33px; }
+    .step b { font-size:17px; }
+    .step-detail { font-size:13px; }
+    @media(min-width:721px) {
+      body { height:100vh; height:100dvh; min-height:0; display:flex; flex-direction:column; overflow:hidden; }
+      .sheet-columns { flex:0 0 24px; }
+      header { flex:none; margin:clamp(10px,2.5vh,24px) auto 0; }
+      h1 { font-size:clamp(25px,4vh,42px); }
+      h1 span { font-size:clamp(44px,8vh,86px); }
+      main { flex:1 1 auto; min-height:0; display:flex; flex-direction:column; margin:clamp(14px,3vh,30px) auto 12px; }
+      .steps { flex:none; margin-bottom:clamp(10px,2vh,20px); }
+      .panel { flex:1 1 auto; min-height:0; overflow:auto; padding:8px 4px 18px; }
+      #load-panel { align-content:center; }
+      .mini-sheet-wrap { width:min(100%,460px); margin:15px auto; }
+      .dropzone { min-height:clamp(180px,32vh,300px); }
+      .check-grid, .options { max-height:min(40vh,470px); }
+    }
+    @media(max-width:720px) {
+      .step-number { width:48px; height:48px; }
+      .step-number svg { width:24px; height:24px; }
+      .steps::before { top:23px; }
+      .step b { font-size:12px; }
+    }
+    /* Columna fija de navegación y espacio de trabajo. */
+    .app-layout { position:relative; display:grid; grid-template-columns:minmax(300px,.85fr) minmax(0,1.15fr); gap:clamp(28px,5vw,80px); width:min(1600px,calc(100% - 100px)); margin:0 auto; }
+    .sidebar { min-width:0; display:flex; flex-direction:column; }
+    .sidebar header { width:100%; margin:0; }
+    .sidebar h1 { font-size:clamp(28px,3vw,48px); line-height:1; }
+    .sidebar h1 span { font-size:clamp(55px,6vw,96px); }
+    .sidebar .steps { flex:1; display:flex; flex-direction:column; justify-content:space-evenly; gap:0; margin:clamp(18px,3vh,34px) 0 0; }
+    .sidebar .steps::before { top:5%; bottom:5%; left:35px; right:auto; width:2px; height:auto; }
+    .sidebar .step, .sidebar .step.active, .sidebar .step.done { position:relative; display:grid; grid-template-columns:72px minmax(0,1fr); grid-template-rows:auto auto; align-content:center; align-items:center; column-gap:18px; text-align:left; width:100%; padding:8px; }
+    .sidebar .step.active { border:1px solid #9f6681; background:rgba(255,250,252,.85); box-shadow:5px 5px 0 #d8a4bd; }
+    .sidebar .step-number { grid-row:1 / 3; width:60px; height:60px; margin:0; }
+    .sidebar .step-number svg { width:30px; height:30px; }
+    .sidebar .step b { align-self:end; font-size:clamp(18px,1.6vw,23px); line-height:1.1; }
+    .sidebar .step-detail { display:block; align-self:start; font-size:14px; }
+    .sidebar .step-number::after { top:-3px; right:-5px; }
+    .app-layout main { width:100%; margin:0; min-width:0; }
+    #load-panel { display:flex; flex-direction:column; align-items:stretch; gap:0; }
+    .load-intro .lead { margin-bottom:6px; }
+    .mini-sheet-wrap { flex:1 1 auto; min-height:180px; width:min(90%,560px); margin:20px auto; display:flex; align-items:stretch; }
+    .mini-sheet-wrap .dropzone { flex:1; min-width:0; min-height:180px; }
+    #load-panel .status { margin-top:5px; }
+    #load-panel .toolbar { margin:8px 0; }
+    .mini-tabs i:first-child { background:#efd1e0; }
+    @media(min-width:721px) {
+      .app-layout { flex:1 1 auto; min-height:0; height:calc(100dvh - 24px); padding:clamp(16px,3vh,32px) 0; }
+      .sidebar, .app-layout main { min-height:0; }
+      .app-layout main { display:flex; flex-direction:column; }
+      .app-layout main > .panel { flex:1 1 auto; min-height:0; padding:0 8px 8px; overflow:auto; }
+      .app-layout main > .panel:not(#load-panel):not(.hidden) { display:flex; flex-direction:column; }
+      .check-grid, .options, .order-list { flex:1 1 auto; min-height:60px; max-height:none; overflow:auto; }
+      .check-grid { align-content:start; }
+      .app-layout .actions { flex:none; margin-top:12px; }
+      .app-layout .summary { flex:none; margin:8px 0; }
+      .app-layout .metric { padding:9px; }
+      .app-layout .toolbar { margin:10px 0; }
+      .app-layout .lead { margin-bottom:10px; }
+      .app-layout h2 { font-size:clamp(26px,3vw,42px); }
+    }
+    @media(max-width:720px) {
+      .app-layout { grid-template-columns:1fr; width:calc(100% - 64px); margin:24px 16px 40px 48px; gap:24px; }
+      .sidebar .steps { gap:8px; margin-top:20px; }
+      .sidebar .step-number { width:48px; height:48px; }
+      .sidebar .step, .sidebar .step.active, .sidebar .step.done { grid-template-columns:52px minmax(0,1fr); }
+      .sidebar .steps::before { left:31px; }
+      .mini-sheet-wrap { min-height:280px; }
+    }
   </style>
 </head>
 <body>
   <div class="sheet-columns" aria-hidden="true"></div>
   <div class="sheet-row-numbers" aria-hidden="true"></div>
-  <header><h1>Generador de base de<br><span>afiliados</span></h1></header>
-  <main>
+  <div class="app-layout">
+    <aside class="sidebar">
+    <header><h1>Generador de base de<br><span>afiliados</span></h1></header>
     <nav class="steps" aria-label="Pasos del proceso">
             <div class="step active" data-step="1"><span class="step-number" data-number="01" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h8l4 4v14H6z"/><path d="M14 2v4h4M12 16V9m-3 3 3-3 3 3"/></svg></span><b>Cargar</b><span class="step-detail">Archivo y hoja</span></div>
       <div class="step" data-step="2"><span class="step-number" data-number="02" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18l-7 8v6l-4 2v-8z"/></svg></span><b>Criterios</b><span class="step-detail">Columnas para filtrar</span></div>
@@ -158,6 +233,8 @@
       <div class="step" data-step="4"><span class="step-number" data-number="04" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16"/><path d="M9 4v16m6-16v16"/></svg></span><b>Salida</b><span class="step-detail">Columnas a mostrar</span></div>
       <div class="step" data-step="5"><span class="step-number" data-number="05" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4v15m-3-3 3 3 3-3M12 6h8M12 11h6M12 16h4"/></svg></span><b>Orden</b><span class="step-detail">Exportar Excel</span></div>
     </nav>
+    </aside>
+  <main>
 
     <section class="panel" id="load-panel">
       <div class="load-intro"><h2>Cargue el archivo</h2><p class="lead">Seleccione un archivo <strong>.xlsx</strong>, <strong>.xls</strong> o <strong>.csv</strong>.</p></div>
@@ -168,7 +245,7 @@
           <span class="mini-rows" aria-hidden="true"><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i></span>
           <input id="file-input" type="file" accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv">
           <span class="drop-message"><span class="upload-icon" aria-hidden="true">↑</span><strong>Suelte el archivo aquí</strong><span>o haga clic para buscarlo en su equipo</span></span>
-          <span class="mini-tabs" aria-hidden="true"><i>Hoja1</i><i>Hoja2</i><i>+</i></span>
+          <span class="mini-tabs" aria-hidden="true"><i>Formatos:</i><i>.xlsx</i><i>.xls</i><i>.csv</i></span>
         </label>
         <span class="file-tag file-tag-rows" aria-hidden="true">Σ filas</span>
       </div>
@@ -209,6 +286,7 @@
       <div class="actions"><button class="secondary" id="back-to-output" type="button">Volver a columnas</button><button id="export-button" type="button">Guardar Excel filtrado</button></div>
     </section>
   </main>
+  </div>
 
   <script>
   'use strict';
