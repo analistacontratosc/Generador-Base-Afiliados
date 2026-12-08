@@ -4,6 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Generador de base de afiliados</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&amp;family=Dancing+Script:wght@700&amp;display=swap" rel="stylesheet">
   <style>
     :root { --ink:#633c50; --muted:#806474; --line:rgba(205,153,178,.34); --paper:rgba(255,255,255,.61); --soft:rgba(250,224,237,.7); --blue:#c66f94; --blue-dark:#a44e76; --green:#b85f88; --coral:#e76b5c; --danger:#a73748; }
     * { box-sizing:border-box; }
@@ -172,8 +175,8 @@
     .app-layout { position:relative; display:grid; grid-template-columns:minmax(300px,.85fr) minmax(0,1.15fr); gap:clamp(28px,5vw,80px); width:min(1600px,calc(100% - 100px)); margin:0 auto; }
     .sidebar { min-width:0; display:flex; flex-direction:column; }
     .sidebar header { width:100%; margin:0; }
-    .sidebar h1 { font-size:clamp(28px,3vw,48px); line-height:1; text-align:center; }
-    .sidebar h1 span { font-size:clamp(55px,6vw,96px); }
+    .sidebar h1 { font-family:"Bricolage Grotesque", Candara, sans-serif; font-weight:800; font-size:clamp(28px,3vw,48px); line-height:1; text-align:center; }
+    .sidebar h1 span { margin-top:-0.14em; font-family:"Dancing Script", cursive; font-style:normal; font-weight:700; letter-spacing:0; line-height:1.15; font-size:clamp(70px,7.5vw,120px); }
     .sidebar .steps { flex:1; display:flex; flex-direction:column; justify-content:space-evenly; gap:0; margin:clamp(18px,3vh,34px) 0 0; }
     .sidebar .steps::before { top:5%; bottom:5%; left:35px; right:auto; width:2px; height:auto; }
     .sidebar .step, .sidebar .step.active, .sidebar .step.done { position:relative; display:grid; grid-template-columns:72px minmax(0,1fr); grid-template-rows:auto auto; align-content:center; align-items:center; column-gap:18px; text-align:left; width:100%; padding:8px; }
@@ -186,7 +189,7 @@
     .app-layout main { width:100%; margin:0; min-width:0; }
     #load-panel { display:flex; flex-direction:column; align-items:stretch; gap:0; }
     .load-intro .lead { margin-bottom:6px; }
-    .mini-sheet-wrap { flex:1 1 auto; min-height:180px; width:min(90%,560px); margin:20px auto; display:flex; align-items:stretch; }
+    .mini-sheet-wrap { flex:0 1 auto; width:min(94%,720px); height:min(42vh,380px); min-height:180px; margin:auto; display:flex; align-items:stretch; }
     .mini-sheet-wrap .dropzone { flex:1; min-width:0; min-height:180px; }
     #load-panel .status { margin-top:5px; }
     #load-panel .toolbar { margin:8px 0; }
@@ -212,7 +215,7 @@
       .sidebar .step-number { width:48px; height:48px; }
       .sidebar .step, .sidebar .step.active, .sidebar .step.done { grid-template-columns:52px minmax(0,1fr); }
       .sidebar .steps::before { left:31px; }
-      .mini-sheet-wrap { min-height:280px; }
+      .mini-sheet-wrap { width:94%; height:280px; min-height:0; }
     }
     /* Acceso inicial con PIN. */
     .pin-screen { position:fixed; inset:0; z-index:100; display:grid; place-items:center; padding:20px; background:#c4a9b7; background-image:linear-gradient(rgba(111,73,92,.16) 1px,transparent 1px),linear-gradient(90deg,rgba(111,73,92,.16) 1px,transparent 1px); background-size:40px 40px; }
@@ -224,6 +227,11 @@
     .pin-keypad button { min-height:48px; font-size:20px; }
     .pin-keypad .pin-clear { font-size:14px; }
     .pin-error { min-height:22px; margin:10px 0 0 !important; font-size:14px; }
+    /* Títulos de los pasos. */
+    .app-layout main .panel h2, .app-layout main .filter-column { width:100%; text-align:center; font-size:clamp(32px,3.6vw,52px); line-height:1.12; }
+    .app-layout main .filter-top { display:flex; flex-direction:column; align-items:center; text-align:center; }
+    .app-layout main .filter-top > div { width:100%; }
+    .app-layout main .filter-top .count { margin:0; }
   </style>
 </head>
 <body>
@@ -247,7 +255,7 @@
   <div class="sheet-row-numbers" aria-hidden="true"></div>
   <div class="app-layout" id="app-layout" inert>
     <aside class="sidebar">
-    <header><h1>Generador de bases de<br><span>afiliados</span></h1></header>
+    <header><h1>Generador de base de<br><span>afiliados</span></h1></header>
     <nav class="steps" aria-label="Pasos del proceso">
             <div class="step active" data-step="1"><span class="step-number" data-number="01" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h8l4 4v14H6z"/><path d="M14 2v4h4M12 16V9m-3 3 3-3 3 3"/></svg></span><b>Cargar</b><span class="step-detail">Archivo y hoja</span></div>
       <div class="step" data-step="2"><span class="step-number" data-number="02" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18l-7 8v6l-4 2v-8z"/></svg></span><b>Criterios</b><span class="step-detail">Columnas para filtrar</span></div>
