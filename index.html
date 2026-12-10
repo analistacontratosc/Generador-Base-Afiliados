@@ -188,6 +188,8 @@
     .sidebar .step-detail { display:block; align-self:start; font-size:14px; }
     .sidebar .step-number::after { top:-3px; right:-5px; }
     .app-layout main { width:100%; margin:0; min-width:0; }
+    .source-reminder { flex:none; display:flex; flex-wrap:wrap; gap:6px 24px; margin:0 8px 18px; padding:10px 14px; border:1px solid #c995ac; background:rgba(255,250,252,.9); color:#75445d; font-size:14px; }
+    .source-reminder span { min-width:0; overflow-wrap:anywhere; }
     #load-panel { display:flex; flex-direction:column; align-items:stretch; gap:0; }
     .load-intro .lead { margin-bottom:6px; }
     .mini-sheet-wrap { flex:0 1 auto; width:min(94%,720px); height:min(42vh,380px); min-height:180px; margin:auto; display:flex; align-items:stretch; }
@@ -266,6 +268,10 @@
     </nav>
     </aside>
   <main>
+    <div class="source-reminder hidden" id="source-reminder" aria-live="polite">
+      <span><strong>Archivo:</strong> <span id="source-file"></span></span>
+      <span><strong>Hoja:</strong> <span id="source-sheet"></span></span>
+    </div>
 
     <section class="panel" id="load-panel">
       <div class="load-intro"><h2>Cargue el archivo</h2></div>
@@ -321,7 +327,7 @@
   'use strict';
   const CLIENT_NAME_COLUMN = '__nombre_cliente__';
   const DEFAULT_OUTPUT_HEADERS = ['Número Ident Empleador', 'Nombre Empleador', 'Contrato', 'Familia', 'Tipo Identificación Cliente', 'Identificación Cliente', 'Nombre Cliente', 'Plan Producto', 'Tipo Ident Usuario', 'Número Ident Usuario', 'Nombre Usuario', 'Parentesco', 'Tipo Usuario'];
-  const state = { worker:null, fileName:'', headers:[], filterColumns:[], criteria:[], filterIndex:0, currentOptions:[], outputColumns:[], outputOrder:[], matchCount:0 };
+  const state = { worker:null, fileName:'', sheetName:'', pendingSheetName:'', headers:[], filterColumns:[], criteria:[], filterIndex:0, currentOptions:[], outputColumns:[], outputOrder:[], matchCount:0 };
   const $ = (selector) => document.querySelector(selector);
   const pinInput = $('#pin-input');
   const pinError = $('#pin-error');
@@ -502,6 +508,7 @@
   }
   function createWorker() { const source = "(" + excelWorker.toString() + ")()"; return new Worker(URL.createObjectURL(new Blob([source], { type:'application/javascript' }))); }
   function showStatus(text, type, loading) { const el = $('#load-status'); el.className = 'status' + (type === 'error' ? ' error' : ''); el.innerHTML = (loading ? '<i class="spinner"></i>' : '') + '<span></span>'; el.querySelector('span').textContent = text; }
+  function updateSourceReminder() { $('#source-reminder').classList.toggle('hidden', !state.fileName); $('#source-file').textContent = state.fileName; $('#source-sheet').textContent = state.sheetName || 'Aún no seleccionada'; }
   function updateStep(step) { document.querySelectorAll('.step').forEach(function (el) { const number = Number(el.dataset.step); el.classList.toggle('active', number === step); el.classList.toggle('done', number < step); }); }
   function openPanel(id, step) { document.querySelectorAll('main > .panel').forEach(function (panel) { panel.classList.add('hidden'); }); $(id).classList.remove('hidden'); updateStep(step); window.scrollTo({ top:0, behavior:'smooth' }); }
   function safeName(name) { return name.replace(/\.xlsx$/i, '').replace(/[_\\/:*?"<>|\x00-\x1f]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/[. ]+$/, '').slice(0, 70).trim() || 'resultado'; }
@@ -572,7 +579,7 @@
   }
   function handleWorker(message) {
     if (message.type === 'sheets') { showStatus('Archivo listo. Seleccione la hoja que desea usar.', 'ok', false); $('#sheet-select').replaceChildren(...message.sheets.map(function (name) { const option = document.createElement('option'); option.value = name; option.textContent = name; return option; })); $('#sheet-choice').classList.remove('hidden'); }
-    if (message.type === 'loaded') { state.headers = message.headers; state.filterColumns = []; state.criteria = []; state.outputColumns = []; state.outputOrder = []; $('#return-to-columns').classList.remove('hidden'); showStatus(format.format(message.rowCount) + ' registros y ' + message.headers.length + ' columnas leídos correctamente.', 'ok', false); renderColumns('filter'); openPanel('#columns-panel', 2); }
+    if (message.type === 'loaded') { state.sheetName = state.pendingSheetName; updateSourceReminder(); state.headers = message.headers; state.filterColumns = []; state.criteria = []; state.outputColumns = []; state.outputOrder = []; $('#return-to-columns').classList.remove('hidden'); showStatus(format.format(message.rowCount) + ' registros y ' + message.headers.length + ' columnas leídos correctamente.', 'ok', false); renderColumns('filter'); openPanel('#columns-panel', 2); }
     if (message.type === 'values') renderValueOptions(message.values, message.total, message.truncated);
     if (message.type === 'count') { state.matchCount = message.total; if (!state.outputColumns.length) { state.outputColumns = defaultOutputColumns(); state.outputOrder = state.outputColumns.slice(); } $('#summary-rows').textContent = format.format(message.total); $('#summary-columns').textContent = state.outputColumns.length; $('#summary-filters').textContent = state.criteria.filter(function (criterion) { return criterion.values.length; }).length; renderColumns('output'); openPanel('#output-panel', 4); }
     if (message.type === 'exported') {
@@ -595,10 +602,10 @@
   }
   function loadFile(file) { if (!file) return; if (!/\.(xlsx|xls|csv)$/i.test(file.name)) { showStatus('Seleccione un archivo .xlsx, .xls o .csv.', 'error', false); return; } if (!window.Worker) { showStatus('Este navegador no admite el procesamiento requerido.', 'error', false); return; }
     if (state.worker) state.worker.terminate(); state.worker = createWorker(); state.worker.onmessage = function (event) { handleWorker(event.data); }; state.worker.onerror = function () { showStatus('Ocurrió un error al iniciar el lector de Excel.', 'error', false); };
-    state.fileName = file.name; $('#sheet-choice').classList.add('hidden'); showStatus('Preparando el archivo para lectura por partes. No cierre esta pestaña…', 'ok', true); file.arrayBuffer().then(function (buffer) { showStatus('Leyendo estructura del archivo. No cierre esta pestaña…', 'ok', true); state.worker.postMessage({ type:'inspect', buffer:buffer }, [buffer]); }).catch(function () { showStatus('No fue posible abrir el archivo seleccionado.', 'error', false); }); }
+    state.fileName = file.name; state.sheetName = ''; state.pendingSheetName = ''; updateSourceReminder(); $('#return-to-columns').classList.add('hidden'); $('#sheet-choice').classList.add('hidden'); showStatus('Preparando el archivo para lectura por partes. No cierre esta pestaña…', 'ok', true); file.arrayBuffer().then(function (buffer) { showStatus('Leyendo estructura del archivo. No cierre esta pestaña…', 'ok', true); state.worker.postMessage({ type:'inspect', buffer:buffer }, [buffer]); }).catch(function () { showStatus('No fue posible abrir el archivo seleccionado.', 'error', false); }); }
   function setupSelectionButtons(kind) { const search = $(kind === 'filter' ? '#filter-column-search' : '#output-column-search'); const target = $(kind === 'filter' ? '#filter-column-list' : '#output-column-list'); const selected = function () { return kind === 'filter' ? state.filterColumns : state.outputColumns; }; search.addEventListener('input', function () { renderColumns(kind); }); target.addEventListener('change', function () { updateSelectedFromList(kind); }); $(kind === 'filter' ? '#all-filter-columns' : '#all-output-columns').onclick = function () { target.querySelectorAll('input').forEach(function (input) { const index = parseColumn(input.dataset.column); if (!selected().includes(index)) selected().push(index); }); renderColumns(kind); }; $(kind === 'filter' ? '#none-filter-columns' : '#none-output-columns').onclick = function () { if (kind === 'output') { selected().splice(0); selected().push(CLIENT_NAME_COLUMN); } else selected().splice(0); renderColumns(kind); }; }
   const dropzone = $('#dropzone'); $('#file-input').addEventListener('change', function () { loadFile(this.files[0]); }); ['dragenter','dragover'].forEach(function (type) { dropzone.addEventListener(type, function (event) { event.preventDefault(); dropzone.classList.add('drag'); }); }); ['dragleave','drop'].forEach(function (type) { dropzone.addEventListener(type, function (event) { event.preventDefault(); dropzone.classList.remove('drag'); }); }); dropzone.addEventListener('drop', function (event) { loadFile(event.dataTransfer.files[0]); });
-  $('#read-sheet').onclick = function () { showStatus('Leyendo los registros de la hoja. En archivos grandes puede tardar varios minutos…', 'ok', true); state.worker.postMessage({ type:'loadSheet', sheetName:$('#sheet-select').value }); };
+  $('#read-sheet').onclick = function () { state.pendingSheetName = $('#sheet-select').value; showStatus('Leyendo los registros de la hoja. En archivos grandes puede tardar varios minutos…', 'ok', true); state.worker.postMessage({ type:'loadSheet', sheetName:state.pendingSheetName }); };
   $('#restart-1').onclick = function () { openPanel('#load-panel', 1); }; $('#resume-columns').onclick = function () { renderColumns('filter'); openPanel('#columns-panel', 2); }; setupSelectionButtons('filter'); setupSelectionButtons('output');
   $('#to-values').onclick = function () { state.criteria = state.filterColumns.map(function (column) { return state.criteria.find(function (criterion) { return criterion.index === column; }) || { index:column, values:[] }; }); state.filterIndex = 0; openPanel('#values-panel', 3); configureCurrentFilter(); };
   $('#value-search').addEventListener('input', function () { clearTimeout(this.timer); this.timer = setTimeout(requestValues, 220); });
