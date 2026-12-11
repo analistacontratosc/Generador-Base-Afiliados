@@ -47,8 +47,8 @@
     button:focus-visible, input:focus-visible, select:focus-visible { outline:3px solid rgba(164,78,118,.55); outline-offset:2px; }
     .toolbar { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:19px 0 13px; }
     .toolbar input, .value-search, select { min-width:0; border:1px solid rgba(205,153,178,.5); border-radius:0; padding:11px 13px; background:rgba(255,255,255,.7); color:var(--ink); font:inherit; }
-    .toolbar input, .value-search { flex:1 1 230px; }
-    .value-search { width:100%; }
+    .toolbar input { flex:1 1 230px; }
+    .value-search { flex:0 0 auto; width:100%; }
     .count { color:var(--muted); font-size:12px; margin-left:auto; }
     .check-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:7px 11px; max-height:470px; overflow:auto; padding:5px 3px 8px; }
     .check { display:flex; gap:9px; align-items:center; padding:9px; border:1px solid transparent; border-radius:0; cursor:pointer; overflow:hidden; }
@@ -59,7 +59,10 @@
     .filter-top { display:flex; justify-content:space-between; gap:18px; align-items:start; margin-bottom:16px; }
     .filter-progress { color:var(--blue-dark); font-weight:700; font-size:12px; }
     .filter-column { color:var(--ink); font-size:22px; margin-top:2px; overflow-wrap:anywhere; }
-    .selected-values { display:flex; gap:6px; flex-wrap:wrap; min-height:29px; margin:10px 0 16px; }
+    .selection-controls { display:flex; flex:0 0 auto; align-items:center; gap:12px; flex-wrap:wrap; margin:10px 0; }
+    .selection-details { flex:0 0 auto; min-width:0; }
+    .selection-details summary { cursor:pointer; font-weight:700; padding:8px 0; }
+    .selected-values { display:flex; flex:0 0 auto; align-content:flex-start; gap:6px; flex-wrap:wrap; min-height:29px; max-height:25vh; overflow:auto; margin:10px 0 16px; }
     .pill { display:flex; align-items:center; gap:6px; max-width:240px; padding:4px 7px 4px 10px; background:#f5dce8; color:#a44e76; border-radius:0; font-size:12px; }
     .pill span { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; } .pill button { padding:0; min-width:18px; border:0; background:transparent; box-shadow:none; color:#925276; font-size:17px; line-height:1; }
     .options { min-height:245px; max-height:370px; overflow:auto; border:1px solid rgba(205,153,178,.35); border-radius:0; padding:5px; background:rgba(255,255,255,.38); }
@@ -300,7 +303,9 @@
       <div class="filter-top"><div><div class="filter-progress" id="filter-progress"></div><div class="filter-column" id="filter-column-name"></div></div><span class="count" id="matching-count"></span></div>
 
       <input id="value-search" class="value-search" type="search" placeholder="Buscar un valor…" autocomplete="off">
-      <div class="selected-values" id="selected-values"></div>
+      <div class="toolbar hidden" id="contract-preset-toolbar"><button class="secondary" id="contract-preset" type="button">Prebenda de medicamentos</button><span class="hint">Seleccione los contratos de prebenda de medicamentos; después puede quitar o agregar valores.</span></div>
+      <div class="selection-controls"><button class="secondary" id="clear-values" type="button" disabled>Deseleccionar todo</button></div>
+      <details class="selection-details" id="selection-details"><summary id="selected-summary">Valores seleccionados (0)</summary><div class="selected-values" id="selected-values"></div></details>
       <div class="options" id="value-options"></div>
       <div class="actions"><button class="secondary" id="previous-filter" type="button">Anterior</button><div><button class="outline" id="skip-filter" type="button">No limitar esta columna</button> <button id="next-filter" type="button">Siguiente</button></div></div>
     </section>
@@ -326,6 +331,7 @@
   <script>
   'use strict';
   const CLIENT_NAME_COLUMN = '__nombre_cliente__';
+  const PREVENTA_CONTRATOS = ['22011820', '22011743', '220011821', '22011792', '50015399', '50022160', '50022161', '50011838', '50011839', '50011840', '50011841', '22011763', '78000001', '50018525', '50021152', '52010233', '79000298', '29040389', '720000384', '500030926', '30018019', '210103658', '210103659', '500027776', '690001179', '790002464', '50012284', '69000681', '79000904', '500034112', '790003533', '690001089', '690001093'];
   const DEFAULT_OUTPUT_HEADERS = ['Número Ident Empleador', 'Nombre Empleador', 'Contrato', 'Familia', 'Tipo Identificación Cliente', 'Identificación Cliente', 'Nombre Cliente', 'Plan Producto', 'Tipo Ident Usuario', 'Número Ident Usuario', 'Nombre Usuario', 'Parentesco', 'Tipo Usuario'];
   const state = { worker:null, fileName:'', sheetName:'', pendingSheetName:'', headers:[], filterColumns:[], criteria:[], filterIndex:0, currentOptions:[], outputColumns:[], outputOrder:[], matchCount:0 };
   const $ = (selector) => document.querySelector(selector);
@@ -552,9 +558,9 @@
     $('#matching-count').textContent = format.format(total) + ' registros antes de este filtro' + (truncated ? ' · se muestran los primeros 1.000 valores' : '');
     renderSelectedValues();
   }
-  function renderSelectedValues() { const target = $('#selected-values'); target.replaceChildren(); const criterion = state.criteria[state.filterIndex]; if (!criterion.values.length) { target.innerHTML = '<span class="hint">Aún no se ha seleccionado ningún valor. Al continuar, esta columna no limitará el resultado.</span>'; return; }
-    criterion.values.forEach(function (value) { const pill = document.createElement('div'); pill.className = 'pill'; const text = document.createElement('span'); text.textContent = value === '' ? '(vacío)' : value; const remove = document.createElement('button'); remove.type = 'button'; remove.title = 'Quitar valor'; remove.textContent = '×'; remove.onclick = function () { criterion.values = criterion.values.filter(function (item) { return item !== value; }); renderValueOptions(state.currentOptions, Number($('#matching-count').textContent.replace(/\D/g, '')) || 0, false); }; pill.append(text, remove); target.append(pill); }); }
-  function configureCurrentFilter() { const column = state.filterColumns[state.filterIndex]; $('#filter-progress').textContent = 'FILTRO ' + (state.filterIndex + 1) + ' DE ' + state.filterColumns.length; $('#filter-column-name').textContent = state.headers[column]; $('#value-search').value = ''; $('#previous-filter').disabled = false; $('#next-filter').textContent = state.filterIndex === state.filterColumns.length - 1 ? 'Continuar a columnas de salida' : 'Siguiente'; requestValues(); }
+  function renderSelectedValues() { const target = $('#selected-values'); target.replaceChildren(); const criterion = state.criteria[state.filterIndex]; $('#selected-summary').textContent = 'Valores seleccionados (' + format.format(criterion.values.length) + ')'; $('#clear-values').disabled = criterion.values.length === 0; if (!criterion.values.length) { target.innerHTML = '<span class="hint">Aún no se ha seleccionado ningún valor. Al continuar, esta columna no limitará el resultado.</span>'; return; }
+    criterion.values.forEach(function (value) { const pill = document.createElement('div'); pill.className = 'pill'; const text = document.createElement('span'); text.textContent = value === '' ? '(vacío)' : value; const remove = document.createElement('button'); remove.type = 'button'; remove.title = 'Quitar valor'; remove.textContent = '×'; remove.onclick = function () { criterion.values = criterion.values.filter(function (item) { return item !== value; }); $('#value-options').querySelectorAll('input[type="checkbox"]').forEach(function (input) { if (input.value === value) input.checked = false; }); renderSelectedValues(); }; pill.append(text, remove); target.append(pill); }); }
+  function configureCurrentFilter() { const column = state.filterColumns[state.filterIndex]; $('#filter-progress').textContent = 'FILTRO ' + (state.filterIndex + 1) + ' DE ' + state.filterColumns.length; $('#filter-column-name').textContent = state.headers[column]; $('#contract-preset-toolbar').classList.toggle('hidden', !['contrato', 'contratos'].includes(normalizedHeader(state.headers[column]))); $('#selection-details').open = false; renderSelectedValues(); $('#value-search').value = ''; $('#previous-filter').disabled = false; $('#next-filter').textContent = state.filterIndex === state.filterColumns.length - 1 ? 'Continuar a columnas de salida' : 'Siguiente'; requestValues(); }
   function finishFilters() { state.worker.postMessage({ type:'count', criteria:state.criteria }); }
   function renderOrder() {
     const target = $('#order-list'); let draggingColumn = null; target.replaceChildren();
@@ -609,6 +615,8 @@
   $('#restart-1').onclick = function () { openPanel('#load-panel', 1); }; $('#resume-columns').onclick = function () { renderColumns('filter'); openPanel('#columns-panel', 2); }; setupSelectionButtons('filter'); setupSelectionButtons('output');
   $('#to-values').onclick = function () { state.criteria = state.filterColumns.map(function (column) { return state.criteria.find(function (criterion) { return criterion.index === column; }) || { index:column, values:[] }; }); state.filterIndex = 0; openPanel('#values-panel', 3); configureCurrentFilter(); };
   $('#value-search').addEventListener('input', function () { clearTimeout(this.timer); this.timer = setTimeout(requestValues, 220); });
+  $('#contract-preset').onclick = function () { const selected = state.criteria[state.filterIndex].values; PREVENTA_CONTRATOS.forEach(function (value) { if (!selected.includes(value)) selected.push(value); }); $('#value-options').querySelectorAll('input[type="checkbox"]').forEach(function (input) { input.checked = selected.includes(input.value); }); renderSelectedValues(); };
+  $('#clear-values').onclick = function () { state.criteria[state.filterIndex].values = []; $('#value-options').querySelectorAll('input[type="checkbox"]').forEach(function (input) { input.checked = false; }); renderSelectedValues(); };
   $('#value-options').addEventListener('change', function (event) { if (event.target.type !== 'checkbox') return; const selected = state.criteria[state.filterIndex].values; const value = event.target.value; const at = selected.indexOf(value); if (event.target.checked && at === -1) selected.push(value); if (!event.target.checked && at !== -1) selected.splice(at, 1); renderSelectedValues(); });
   $('#skip-filter').onclick = function () { state.criteria[state.filterIndex].values = []; if (state.filterIndex === state.filterColumns.length - 1) finishFilters(); else { state.filterIndex++; configureCurrentFilter(); } };
   $('#previous-filter').onclick = function () { if (state.filterIndex > 0) { state.filterIndex--; configureCurrentFilter(); } else { renderColumns('filter'); openPanel('#columns-panel', 2); } };
